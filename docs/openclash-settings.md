@@ -77,12 +77,12 @@ Remove active plain UDP entries from the `nameserver` group.
 
 #### proxy-server-nameserver
 
-Use encrypted overseas resolvers here:
+The current router uses the domestic DoH pair with `#DIRECT` for proxy node lookups and direct connections.
 
-- `https://1.1.1.1/dns-query`
-- `https://dns.google/dns-query`
+- `https://doh.pub/dns-query#DIRECT`
+- `https://dns.alidns.com/dns-query#DIRECT`
 
-This group is for proxy node hostname resolution. Keeping it on encrypted overseas resolvers reduces the chance of domestic-path DNS pollution on foreign node domains.
+The selected US VLESS node has a numeric server address. OpenClash adds the real-IP filter for domestic domains when the China IP bypass is active. No extra domestic DNS policy is required.
 
 #### fallback
 
@@ -110,7 +110,7 @@ If you want to apply this from the LuCI UI instead of editing UCI directly, use 
 
 - `Default DNS`: `119.29.29.29`, `223.5.5.5`
 - `NameServer`: `https://doh.pub/dns-query`, `https://dns.alidns.com/dns-query`
-- `Proxy Server NameServer`: `https://doh.pub/dns-query`, `https://dns.alidns.com/dns-query`, `https://1.1.1.1/dns-query`
+- `Proxy Server NameServer`: same domestic DoH pair as `NameServer`, with `#DIRECT`
 - `Fallback`: `https://1.1.1.1/dns-query`, `https://dns.google/dns-query`
 
 ### DHCP / DNSMasq
@@ -119,16 +119,27 @@ If you want to apply this from the LuCI UI instead of editing UCI directly, use 
 - Do not set public DNS in DHCP option 6
 - Ensure `dnsmasq` forwards to `127.0.0.1#7874`
 
-## Subscription expectation
+## Shared subscription
 
-The `xxx` subscription entry should continue to reference the user-owned subconverter URL, and that URL should already contain:
+Use [clash_config.ini](https://raw.githubusercontent.com/ootonn/clash_rules/main/clash_config.ini) as the converter's `config` parameter. Encode the URL once. Keep the subscription source private. Clients using a separately hosted INI only receive changes to lists that file imports. Update their template URL and refresh the subscription. Saved selector choices can override the initial US VLESS preference.
 
-- the subscription source URL
-- this repository `main` branch `clash_config.ini`
+The template uses `GEOSITE,geolocation-!cn` in place of expanded Global and ProxyGFW lists. Keep the [Loyalsoldier GeoSite database](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest) current on each client. The converter does not bundle this database. Keep `GEOSITE,cn` and `GEOIP,cn,no-resolve` immediately before MATCH. On OpenClash, keep `china_ip_route=1` so mainland destinations can bypass the core.
 
-After each push to `main`, refresh the OpenClash subscription or reload the current config so the router rebuilds `/etc/openclash/xxx.yaml` from the new template.
+## Router-specific exceptions
+
+The router's subscription filters the node set to match its local overlay. The existing overlay checks the seven expected names and applies the local game and ChatGPT policies. Check the node set before adding new nodes or enabling unattended refreshes.
+
+The converter supports `DST-PORT,3478/5349/19302-19309` but corrupts inline AND rules. The shared port rule covers both TCP and UDP. The explicit Xiaomi STUN domain precedes the LAN list's broad miwifi.com entry. Ports are routed to the AI selector, which defaults to the manual US selector. This can increase latency for calls and other traffic on these ports.
+
+Install `openclash/rtc-firewall.sh` under `/etc/openclash/custom/` only on compatible OpenClash TUN routers. Call it before the firewall hook exits, passing the download client and console IPv4 addresses as two arguments. Use `--check` as a third argument for validation only. It assumes br-lan, wan/pppoe-wan, fw4, the localnetwork set and mark 0x162 routed to utun via table 354. Keep the UDP ports synchronized with the INI.
+
+The TUN rule handles common UDP ports before the China and UPnP exceptions. The forward guard rejects recognizable plain STUN Binding and TURN Allocate requests on direct IPv4 WAN paths. Exempt clients, cellular connections and tunnels are outside this protection. Keep the LAN IPv6 forwarding restriction in place.
 
 ## Verification checklist
+
+- Confirm exactly one `OpenClash RTC TUN` rule in `nft list chain inet fw4 openclash_mangle` and one `OpenClash RTC guard` in `nft list chain inet fw4 forward`.
+- From an ordinary LAN client, compare ICE server-reflexive candidates from Google, Cloudflare and a domestic STUN server. Check Mihomo's live connection chains as several nodes can share an IP. HTTPS may use the proxy's IPv6 address while STUN uses IPv4.
+- Check both real-IP domestic DNS responses and foreign fake IPs. Test TCP/TLS separately from HTTP response codes and repeat requests to catch intermittent failures.
 
 After changing the router, verify these items:
 
