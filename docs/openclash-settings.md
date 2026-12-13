@@ -127,9 +127,11 @@ The template uses `GEOSITE,geolocation-!cn` in place of expanded Global and Prox
 
 ## Router-specific exceptions
 
-The router's subscription filters the node set to match its local overlay. The existing overlay checks the seven expected names and applies the local game and ChatGPT policies. Check the node set before adding new nodes or enabling unattended refreshes.
+The router's subscription and overwrite hook retain four approved VLESS nodes. Switch traffic uses the existing Hong Kong VLESS node. Keep HY2 out of the selector and probe groups on this UDP-limited connection. Verify the approved names before changing the subscription filter.
 
-The converter supports `DST-PORT,3478/5349/19302-19309` but corrupts inline AND rules. The shared port rule covers both TCP and UDP. The explicit Xiaomi STUN domain precedes the LAN list's broad miwifi.com entry. Ports are routed to the AI selector, which defaults to the manual US selector. This can increase latency for calls and other traffic on these ports.
+YouTube and ChatGPT each have a US VLESS selector. Video domains must precede the Google category. YouTube prefers US VLESS 1. ChatGPT prefers US VLESS 4 for a consistent IPv4 exit. The two selectors include an explicit REJECT option if no matching VLESS name is supplied. Check saved selections on each client after refreshing.
+
+The converter supports `DST-PORT,3478/5349/19302-19309` but corrupts inline AND rules. The shared port rule covers both TCP and UDP. The explicit Xiaomi STUN domain precedes the LAN list's broad miwifi.com entry. The ports share the ChatGPT selector so voice and web connections use the same exit. This can increase latency for calls and other traffic on these ports.
 
 Install `openclash/rtc-firewall.sh` under `/etc/openclash/custom/` only on compatible OpenClash TUN routers. Call it before the firewall hook exits, passing the download client and console IPv4 addresses as two arguments. Use `--check` as a third argument for validation only. It assumes br-lan, wan/pppoe-wan, fw4, the localnetwork set and mark 0x162 routed to utun via table 354. Keep the UDP ports synchronized with the INI.
 
